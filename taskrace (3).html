@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TaskRace" />
+  <title>TaskRace</title>
+  <style>
+    :root {
+      --bg: #f5f7f8;
+      --surface: #ffffff;
+      --surface-2: #eef3f3;
+      --text: #172026;
+      --muted: #60717d;
+      --border: rgba(23, 32, 38, 0.12);
+      --primary: #0f766e;
+      --primary-dark: #0b5b55;
+      --danger: #b42318;
+      --danger-soft: #fde8e7;
+      --success: #137a3a;
+      --success-soft: #e8f7ec;
+      --warning: #9a5d00;
+      --shadow: 0 12px 30px rgba(19, 33, 38, 0.08);
+      --radius: 20px;
+      --radius-sm: 14px;
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-8: 32px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { min-height: 100dvh; }
+    button, input { font: inherit; }
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding: env(safe-area-inset-top) var(--space-4) calc(env(safe-area-inset-bottom) + 92px);
+    }
+    .header { padding: var(--space-5) 0 var(--space-4); }
+    .brand-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+    .brand { display: flex; align-items: center; gap: var(--space-3); }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--primary), #16a394);
+      display: grid; place-items: center; color: white; box-shadow: var(--shadow);
+    }
+    .logo svg { width: 22px; height: 22px; }
+    h1 { margin: 0; font-size: 1.55rem; line-height: 1.05; }
+    .subtle { color: var(--muted); font-size: 0.92rem; }
+    .tabs {
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: min(480px, 100%);
+      background: rgba(255,255,255,0.94); backdrop-filter: blur(16px); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(3, 1fr); padding: 10px 14px calc(env(safe-area-inset-bottom) + 10px);
+      z-index: 20;
+    }
+    .tab-btn {
+      border: 0; background: transparent; color: var(--muted); padding: 12px 8px; border-radius: 14px; font-weight: 700;
+      min-height: 48px;
+    }
+    .tab-btn.active { background: var(--surface-2); color: var(--text); }
+    .view { display: none; padding-bottom: var(--space-8); }
+    .view.active { display: block; }
+    .card {
+      background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: var(--space-5);
+      border: 1px solid var(--border); margin-bottom: var(--space-4);
+    }
+    .section-title { margin: 0 0 var(--space-3); font-size: 1rem; }
+    .hero-time { font-size: 2.5rem; font-weight: 800; letter-spacing: -0.04em; margin: 4px 0; }
+    .hero-sub { color: var(--muted); font-size: 0.95rem; }
+    .delta.ahead { color: var(--success); }
+    .delta.behind { color: var(--danger); }
+    .current-task-title { font-size: 1.6rem; line-height: 1.1; margin: 0 0 var(--space-2); }
+    .current-estimate { color: var(--muted); font-weight: 700; margin-bottom: var(--space-1); }
+    .task-countdown { font-size: 2rem; font-weight: 800; margin: 0 0 var(--space-2); }
+    .task-countdown.overtime { color: var(--danger); }
+    .pill-row { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+    .pill {
+      background: var(--surface-2); color: var(--text); padding: 8px 12px; border-radius: 999px; font-size: 0.9rem; font-weight: 700;
+    }
+    .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); margin-top: var(--space-4); }
+    .btn {
+      min-height: 48px; border: 0; border-radius: 16px; padding: 12px 14px; font-weight: 800; cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:active { background: var(--primary-dark); }
+    .btn-neutral { background: var(--surface-2); color: var(--text); }
+    .btn-danger { background: #fff1f0; color: var(--danger); }
+    .btn-row { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+    .btn-row .btn { flex: 1 1 140px; }
+    .list { display: flex; flex-direction: column; gap: var(--space-3); }
+    .task-item {
+      border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; background: var(--surface);
+      display: grid; grid-template-columns: 1fr auto; gap: var(--space-3); align-items: center;
+    }
+    .task-name { font-weight: 700; margin-bottom: 4px; }
+    .task-meta { color: var(--muted); font-size: 0.92rem; }
+    .task-actions { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    .icon-btn, .small-btn {
+      min-height: 44px; min-width: 44px; border-radius: 12px; border: 0; background: var(--surface-2); color: var(--text); font-weight: 800;
+    }
+    .small-btn { padding: 0 14px; min-width: auto; }
+    .delete-btn { background: #fff1f0; color: var(--danger); }
+    .empty { color: var(--muted); text-align: center; padding: var(--space-6) var(--space-4); }
+    .form-grid { display: grid; gap: var(--space-3); }
+    label { display: block; font-weight: 700; margin-bottom: 6px; }
+    input {
+      width: 100%; min-height: 48px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface);
+      padding: 12px 14px;
+    }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+    .banner {
+      background: var(--surface-2); border-radius: 16px; padding: 12px 14px; color: var(--muted); font-size: 0.93rem; margin-bottom: var(--space-4);
+    }
+    .summary-row {
+      display: grid; grid-template-columns: 1fr auto; gap: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 14px; background: var(--surface);
+    }
+    .delta-chip { font-weight: 800; border-radius: 999px; padding: 8px 10px; align-self: start; }
+    .delta-chip.good { color: var(--success); background: var(--success-soft); }
+    .delta-chip.bad { color: var(--danger); background: var(--danger-soft); }
+    .delta-chip.skip { color: var(--warning); background: #fff5e8; }
+    .danger-zone { border: 1px dashed rgba(180,35,24,0.3); }
+    .current-alert { color: var(--danger); font-weight: 800; margin-top: var(--space-2); display: none; }
+    .current-alert.show { display: block; }
+    .muted-note { color: var(--muted); font-size: 0.88rem; }
+    @media (max-width: 360px) {
+      .controls { grid-template-columns: 1fr; }
+      .split { grid-template-columns: 1fr; }
+      .hero-time { font-size: 2.15rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand-row">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="TaskRace logo">
+              <path d="M4 16L10 10L14 14L20 8" />
+              <path d="M20 8H15" />
+              <path d="M20 8V13" />
+            </svg>
+          </div>
+          <div>
+            <h1>TaskRace</h1>
+            <div class="subtle">Clean focus timer for your to-do sprint</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section id="view-race" class="view active" aria-label="Race tab">
+        <div class="card">
+          <div class="section-title">Target Total</div>
+          <div id="target-total" class="hero-time">00:00</div>
+          <div id="target-finish" class="hero-sub">Finish by —</div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Actual Time</div>
+          <div id="actual-total" class="hero-time">00:00</div>
+          <div id="delta-line" class="hero-sub">±00:00 • New ETA —</div>
+        </div>
+
+        <div class="card" id="current-task-card">
+          <div class="section-title">Current Task</div>
+          <h2 id="current-task-name" class="current-task-title">No active task yet</h2>
+          <div id="current-estimate" class="current-estimate">Est. 00:00</div>
+          <div id="current-countdown" class="task-countdown">00:00</div>
+          <div id="current-alert" class="current-alert">Time is up — finish or keep going.</div>
+          <div class="pill-row">
+            <div id="task-position" class="pill">0 of 0 tasks</div>
+            <div id="run-status" class="pill">Not started</div>
+          </div>
+          <div class="controls">
+            <button id="pause-btn" class="btn btn-neutral">Pause</button>
+            <button id="finish-btn" class="btn btn-primary">Finish</button>
+            <button id="skip-btn" class="btn btn-danger">Skip</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Actions</div>
+          <div class="btn-row">
+            <button id="start-btn" class="btn btn-primary">Start List</button>
+            <button id="clear-run-btn" class="btn btn-neutral">Clear All</button>
+          </div>
+          <p class="muted-note" style="margin-top:12px;">Clear All resets the active list and current run, but keeps your saved task library.</p>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Active List</div>
+          <div id="active-list" class="list"></div>
+        </div>
+      </section>
+
+      <section id="view-library" class="view" aria-label="Library tab">
+        <div class="card">
+          <div class="section-title">Add a Saved Task</div>
+          <div class="form-grid">
+            <div>
+              <label for="task-name-input">Task name</label>
+              <input id="task-name-input" type="text" placeholder="Vacuum downstairs" maxlength="80" />
+            </div>
+            <div class="split">
+              <div>
+                <label for="task-minutes-input">Minutes</label>
+                <input id="task-minutes-input" type="number" min="0" max="999" inputmode="numeric" placeholder="5" />
+              </div>
+              <div>
+                <label for="task-seconds-input">Seconds</label>
+                <input id="task-seconds-input" type="number" min="0" max="59" inputmode="numeric" placeholder="0" />
+              </div>
+            </div>
+            <button id="save-task-btn" class="btn btn-primary">Save to Library</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Possible Tasks</div>
+          <div class="banner">Tasks are sorted by how often you add them to your active list.</div>
+          <div id="library-list" class="list"></div>
+        </div>
+      </section>
+
+      <section id="view-summary" class="view" aria-label="Summary tab">
+        <div class="card">
+          <div class="section-title">Run Summary</div>
+          <div id="summary-overview" class="banner">Finish a list to see completed and skipped tasks here.</div>
+          <div id="summary-list" class="list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="tabs" aria-label="Primary tabs">
+    <button class="tab-btn active" data-tab="race">Race</button>
+    <button class="tab-btn" data-tab="library">Library</button>
+    <button class="tab-btn" data-tab="summary">Summary</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'taskrace-v1';
+    const defaultState = {
+      library: [],
+      activeList: [],
+      currentIndex: 0,
+      isRunning: false,
+      isPaused: false,
+      startedAt: null,
+      pausedAt: null,
+      totalPausedMs: 0,
+      currentTaskStartedAt: null,
+      currentTaskPausedMs: 0,
+      currentTaskPauseStartedAt: null,
+      completedTasks: [],
+      skippedTasks: [],
+      finishedRuns: [],
+      lastFinishedSummary: null,
+      alarmActive: false,
+      activeTab: 'race'
+    };
+
+    let state = loadState();
+    let tickInterval = null;
+    let alarmInterval = null;
+    const els = {};
+
+    document.addEventListener('DOMContentLoaded', () => {
+      bindElements();
+      bindEvents();
+      switchTab(state.activeTab || 'race');
+      ensureTicker();
+      render();
+    });
+
+    function bindElements() {
+      ['target-total','target-finish','actual-total','delta-line','current-task-name','current-estimate','current-countdown','task-position','run-status','active-list','library-list','summary-list','summary-overview','task-name-input','task-minutes-input','task-seconds-input','start-btn','pause-btn','finish-btn','skip-btn','save-task-btn','clear-run-btn','current-alert','current-task-card'].forEach(id => {
+        els[toCamel(id)] = document.getElementById(id);
+      });
+      els.tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
+      els.views = {
+        race: document.getElementById('view-race'),
+        library: document.getElementById('view-library'),
+        summary: document.getElementById('view-summary')
+      };
+    }
+
+    function bindEvents() {
+      els.saveTaskBtn.addEventListener('click', saveTaskToLibrary);
+      els.startBtn.addEventListener('click', startList);
+      els.pauseBtn.addEventListener('click', togglePause);
+      els.finishBtn.addEventListener('click', finishCurrentTask);
+      els.skipBtn.addEventListener('click', skipCurrentTask);
+      els.clearRunBtn.addEventListener('click', clearRun);
+      els.tabButtons.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return structuredClone(defaultState);
+        return { ...structuredClone(defaultState), ...JSON.parse(saved) };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      els.tabButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+      Object.entries(els.views).forEach(([name, view]) => view.classList.toggle('active', name === tab));
+      saveState();
+    }
+
+    function saveTaskToLibrary() {
+      const name = els.taskNameInput.value.trim();
+      const minutes = Number(els.taskMinutesInput.value || 0);
+      const seconds = Number(els.taskSecondsInput.value || 0);
+      const totalSeconds = minutes * 60 + seconds;
+      if (!name || totalSeconds <= 0 || seconds > 59 || minutes < 0 || seconds < 0) {
+        alert('Please add a task name and a valid time.');
+        return;
+      }
+      state.library.push({ id: crypto.randomUUID(), name, seconds: totalSeconds, addCount: 0 });
+      els.taskNameInput.value = '';
+      els.taskMinutesInput.value = '';
+      els.taskSecondsInput.value = '';
+      saveState();
+      render();
+      switchTab('library');
+    }
+
+    function addTaskToActive(taskId) {
+      const task = state.library.find(t => t.id === taskId);
+      if (!task) return;
+      if (state.activeList.some(t => t.libraryId === taskId)) return;
+      task.addCount += 1;
+      state.activeList.push({
+        id: crypto.randomUUID(),
+        libraryId: task.id,
+        name: task.name,
+        seconds: task.seconds,
+        status: 'pending'
+      });
+      saveState();
+      render();
+    }
+
+    function removeActiveTask(taskId) {
+      const idx = state.activeList.findIndex(t => t.id === taskId);
+      if (idx === -1) return;
+      const removingCurrent = idx === state.currentIndex && state.isRunning;
+      state.activeList.splice(idx, 1);
+      if (idx < state.currentIndex) state.currentIndex -= 1;
+      if (state.currentIndex >= state.activeList.length) state.currentIndex = Math.max(0, state.activeList.length - 1);
+      if (removingCurrent && state.activeList.length) {
+        const nextPending = findNextPendingIndex(state.currentIndex);
+        state.currentIndex = nextPending === -1 ? Math.max(0, state.activeList.length - 1) : nextPending;
+        resetCurrentTaskTimer();
+      }
+      if (!state.activeList.length) resetRunState(false);
+      saveState();
+      render();
+    }
+
+    function deleteLibraryTask(taskId) {
+      const task = state.library.find(t => t.id === taskId);
+      if (!task) return;
+      const inActiveList = state.activeList.some(active => active.libraryId === taskId);
+      const message = inActiveList
+        ? 'Delete this saved task from the library and also remove it from the active list?'
+        : 'Delete this saved task from the library?';
+      if (!confirm(message)) return;
+      state.library = state.library.filter(t => t.id !== taskId);
+      if (inActiveList) {
+        const activeIdsToRemove = state.activeList.filter(t => t.libraryId === taskId).map(t => t.id);
+        activeIdsToRemove.forEach(id => removeActiveTask(id));
+        return;
+      }
+      saveState();
+      render();
+    }
+
+    function moveActiveTask(taskId, direction) {
+      const idx = state.activeList.findIndex(t => t.id === taskId);
+      if (idx === -1) return;
+      const nextIdx = idx + direction;
+      if (nextIdx < 0 || nextIdx >= state.activeList.length) return;
+      const [item] = state.activeList.splice(idx, 1);
+      state.activeList.splice(nextIdx, 0, item);
+      if (state.currentIndex === idx) state.currentIndex = nextIdx;
+      else if (idx < state.currentIndex && nextIdx >= state.currentIndex) state.currentIndex -= 1;
+      else if (idx > state.currentIndex && nextIdx <= state.currentIndex) state.currentIndex += 1;
+      saveState();
+      render();
+    }
+
+    function startList() {
+      if (!state.activeList.length) {
+        alert('Add at least one task to the active list first.');
+        switchTab('library');
+        return;
+      }
+      if (!state.isRunning) {
+        state.isRunning = true;
+        state.isPaused = false;
+        state.startedAt = Date.now();
+        state.totalPausedMs = 0;
+        state.completedTasks = [];
+        state.skippedTasks = [];
+        state.lastFinishedSummary = null;
+        state.currentIndex = findNextPendingIndex(0);
+        state.activeList.forEach(t => { if (t.status !== 'pending') t.status = 'pending'; });
+        startCurrentTaskTimer();
+      } else if (state.isPaused) {
+        resumeTimers();
+      }
+      stopAlarm();
+      saveState();
+      render();
+      switchTab('race');
+    }
+
+    function togglePause() {
+      if (!state.isRunning) return;
+      if (state.isPaused) resumeTimers();
+      else pauseTimers();
+      saveState();
+      render();
+    }
+
+    function pauseTimers() {
+      state.isPaused = true;
+      state.pausedAt = Date.now();
+      state.currentTaskPauseStartedAt = Date.now();
+      stopAlarm();
+    }
+
+    function resumeTimers() {
+      if (!state.pausedAt) return;
+      const now = Date.now();
+      state.totalPausedMs += now - state.pausedAt;
+      state.currentTaskPausedMs += now - state.currentTaskPauseStartedAt;
+      state.pausedAt = null;
+      state.currentTaskPauseStartedAt = null;
+      state.isPaused = false;
+      if (getCurrentTaskRemainingSeconds() <= 0) startAlarm();
+    }
+
+    function finishCurrentTask() {
+      if (!state.isRunning) return;
+      const task = getCurrentTask();
+      if (!task) return finishRun();
+      const actualSeconds = Math.max(0, Math.round((Date.now() - state.currentTaskStartedAt - state.currentTaskPausedMs) / 1000));
+      task.status = 'completed';
+      state.completedTasks.push({
+        id: task.id,
+        name: task.name,
+        estimatedSeconds: task.seconds,
+        deltaSeconds: actualSeconds - task.seconds,
+        actualSeconds
+      });
+      stopAlarm();
+      goToNextTask();
+    }
+
+    function skipCurrentTask() {
+      if (!state.isRunning) return;
+      const task = getCurrentTask();
+      if (!task) return;
+      task.status = 'skipped';
+      state.skippedTasks.push({ id: task.id, name: task.name, estimatedSeconds: task.seconds });
+      stopAlarm();
+      goToNextTask();
+    }
+
+    function goToNextTask() {
+      const nextIndex = findNextPendingIndex(state.currentIndex + 1);
+      if (nextIndex === -1) {
+        finishRun();
+        return;
+      }
+      state.currentIndex = nextIndex;
+      startCurrentTaskTimer();
+      saveState();
+      render();
+    }
+
+    function finishRun() {
+      const summary = {
+        finishedAt: Date.now(),
+        completedTasks: [...state.completedTasks],
+        skippedTasks: [...state.skippedTasks],
+        totalEstimatedSeconds: getCompletedEstimatedSeconds(),
+        totalActualSeconds: getActualElapsedSeconds(),
+        overallDeltaSeconds: getActualElapsedSeconds() - getCompletedEstimatedSeconds()
+      };
+      state.lastFinishedSummary = summary;
+      state.finishedRuns.unshift(summary);
+      resetRunState(true);
+      saveState();
+      render();
+      switchTab('summary');
+    }
+
+    function resetRunState(keepActiveList) {
+      state.isRunning = false;
+      state.isPaused = false;
+      state.startedAt = null;
+      state.pausedAt = null;
+      state.totalPausedMs = 0;
+      state.currentTaskStartedAt = null;
+      state.currentTaskPausedMs = 0;
+      state.currentTaskPauseStartedAt = null;
+      state.currentIndex = 0;
+      state.completedTasks = [];
+      state.skippedTasks = [];
+      stopAlarm();
+      if (!keepActiveList) state.activeList = [];
+    }
+
+    function clearRun() {
+      const confirmed = confirm('Clear the active list and current run? Your saved task library will stay.');
+      if (!confirmed) return;
+      state.activeList = [];
+      state.lastFinishedSummary = null;
+      resetRunState(false);
+      saveState();
+      render();
+      switchTab('library');
+    }
+
+    function startCurrentTaskTimer() {
+      state.currentTaskStartedAt = Date.now();
+      state.currentTaskPausedMs = 0;
+      state.currentTaskPauseStartedAt = null;
+      state.isPaused = false;
+      state.pausedAt = null;
+      stopAlarm();
+    }
+
+    function resetCurrentTaskTimer() {
+      state.currentTaskStartedAt = Date.now();
+      state.currentTaskPausedMs = 0;
+      state.currentTaskPauseStartedAt = null;
+      stopAlarm();
+    }
+
+    function ensureTicker() {
+      if (tickInterval) clearInterval(tickInterval);
+      tickInterval = setInterval(() => {
+        renderRaceOnly();
+        if (state.isRunning && !state.isPaused && getCurrentTaskRemainingSeconds() <= 0) startAlarm();
+      }, 250);
+    }
+
+    function render() {
+      renderLibrary();
+      renderActiveList();
+      renderSummary();
+      renderRaceOnly();
+    }
+
+    function renderRaceOnly() {
+      const targetSeconds = getPendingAndCurrentEstimatedSeconds();
+      els.targetTotal.textContent = formatClock(targetSeconds);
+      els.targetFinish.textContent = targetSeconds ? `Finish by ${formatClockTime(Date.now() + targetSeconds * 1000)}` : 'Finish by —';
+
+      const actualSeconds = getActualElapsedSeconds();
+      els.actualTotal.textContent = formatClock(actualSeconds);
+      const deltaSeconds = actualSeconds - getCompletedEstimatedSeconds() - getCurrentProgressBenchmarkSeconds();
+      const etaSeconds = getRemainingProjectionSeconds();
+      const deltaLabel = `${deltaSeconds >= 0 ? '+' : '-'}${formatClock(Math.abs(deltaSeconds))}`;
+      const etaLabel = etaSeconds >= 0 ? `New ETA ${formatClockTime(Date.now() + etaSeconds * 1000)}` : 'New ETA —';
+      els.deltaLine.textContent = `${deltaLabel} ${deltaSeconds >= 0 ? 'behind' : 'ahead'} • ${etaLabel}`;
+      els.deltaLine.className = `hero-sub delta ${deltaSeconds >= 0 ? 'behind' : 'ahead'}`;
+
+      const current = getCurrentTask();
+      if (!current) {
+        els.currentTaskName.textContent = state.activeList.length ? 'Ready to start' : 'No active task yet';
+        els.currentEstimate.textContent = 'Est. 00:00';
+        els.currentCountdown.textContent = '00:00';
+        els.currentCountdown.classList.remove('overtime');
+        els.taskPosition.textContent = `${Math.min(state.currentIndex + 1, state.activeList.length || 0)} of ${state.activeList.length} tasks`;
+        els.runStatus.textContent = state.isRunning ? 'Wrapping up' : 'Not started';
+        els.currentAlert.classList.remove('show');
+      } else {
+        els.currentTaskName.textContent = current.name;
+        els.currentEstimate.textContent = `Est. ${formatClock(current.seconds)}`;
+        const remaining = getCurrentTaskRemainingSeconds();
+        els.currentCountdown.textContent = `${remaining < 0 ? '-' : ''}${formatClock(Math.abs(remaining))}`;
+        els.currentCountdown.classList.toggle('overtime', remaining < 0);
+        els.currentAlert.classList.toggle('show', remaining <= 0 && state.isRunning && !state.isPaused);
+        els.taskPosition.textContent = `${state.currentIndex + 1} of ${state.activeList.length} tasks`;
+        els.runStatus.textContent = !state.isRunning ? 'Ready' : state.isPaused ? 'Paused' : 'Running';
+      }
+      els.pauseBtn.textContent = state.isPaused ? 'Resume' : 'Pause';
+      els.startBtn.textContent = state.isRunning ? (state.isPaused ? 'Resume List' : 'Restart List') : 'Start List';
+      els.currentTaskCard.classList.toggle('danger-zone', !!current && getCurrentTaskRemainingSeconds() < 0);
+    }
+
+    function renderLibrary() {
+      if (!state.library.length) {
+        els.libraryList.innerHTML = '<div class="empty">No saved tasks yet. Add your first task above.</div>';
+        return;
+      }
+      const sorted = [...state.library].sort((a, b) => (b.addCount - a.addCount) || a.name.localeCompare(b.name));
+      els.libraryList.innerHTML = '';
+      sorted.forEach(task => {
+        const isInActive = state.activeList.some(active => active.libraryId === task.id);
+        const item = document.createElement('div');
+        item.className = 'task-item';
+        item.innerHTML = `
+          <div>
+            <div class="task-name">${escapeHtml(task.name)}</div>
+            <div class="task-meta">${formatClock(task.seconds)} • added ${task.addCount} times${isInActive ? ' • already active' : ''}</div>
+          </div>
+          <div class="task-actions">
+            <button class="small-btn" data-action="add" ${isInActive ? 'disabled' : ''}>Add</button>
+            <button class="small-btn delete-btn" data-action="delete">Delete</button>
+          </div>
+        `;
+        item.querySelector('[data-action="add"]').addEventListener('click', () => addTaskToActive(task.id));
+        item.querySelector('[data-action="delete"]').addEventListener('click', () => deleteLibraryTask(task.id));
+        els.libraryList.appendChild(item);
+      });
+    }
+
+    function renderActiveList() {
+      if (!state.activeList.length) {
+        els.activeList.innerHTML = '<div class="empty">Your active list is empty. Add tasks from the Library tab.</div>';
+        return;
+      }
+      els.activeList.innerHTML = '';
+      state.activeList.forEach((task, index) => {
+        const item = document.createElement('div');
+        item.className = 'task-item';
+        const status = task.status === 'completed' ? 'Completed' : task.status === 'skipped' ? 'Skipped' : index === state.currentIndex && state.isRunning ? 'Current' : 'Queued';
+        item.innerHTML = `
+          <div>
+            <div class="task-name">${index + 1}. ${escapeHtml(task.name)}</div>
+            <div class="task-meta">${formatClock(task.seconds)} • ${status}</div>
+          </div>
+          <div class="task-actions">
+            <button class="icon-btn" aria-label="Move up">▲</button>
+            <button class="icon-btn" aria-label="Move down">▼</button>
+            <button class="small-btn delete-btn" aria-label="Delete from active list">Delete</button>
+          </div>
+        `;
+        const [up, down, remove] = item.querySelectorAll('button');
+        up.disabled = index === 0;
+        down.disabled = index === state.activeList.length - 1;
+        up.addEventListener('click', () => moveActiveTask(task.id, -1));
+        down.addEventListener('click', () => moveActiveTask(task.id, 1));
+        remove.addEventListener('click', () => removeActiveTask(task.id));
+        els.activeList.appendChild(item);
+      });
+    }
+
+    function renderSummary() {
+      const summary = state.lastFinishedSummary;
+      if (!summary) {
+        els.summaryOverview.textContent = 'Finish a list to see completed and skipped tasks here.';
+        els.summaryList.innerHTML = '<div class="empty">No finished run yet.</div>';
+        return;
+      }
+      els.summaryOverview.textContent = `Estimated ${formatClock(summary.totalEstimatedSeconds)} • Actual ${formatClock(summary.totalActualSeconds)} • ${summary.overallDeltaSeconds >= 0 ? '+' : '-'}${formatClock(Math.abs(summary.overallDeltaSeconds))}`;
+      els.summaryList.innerHTML = '';
+      summary.completedTasks.forEach(task => {
+        const row = document.createElement('div');
+        const good = task.deltaSeconds <= 0;
+        row.className = 'summary-row';
+        row.innerHTML = `
+          <div>
+            <div class="task-name">${escapeHtml(task.name)}</div>
+            <div class="task-meta">Estimated ${formatClock(task.estimatedSeconds)}</div>
+          </div>
+          <div class="delta-chip ${good ? 'good' : 'bad'}">${task.deltaSeconds >= 0 ? '+' : '-'}${formatClock(Math.abs(task.deltaSeconds))}</div>
+        `;
+        els.summaryList.appendChild(row);
+      });
+      summary.skippedTasks.forEach(task => {
+        const row = document.createElement('div');
+        row.className = 'summary-row';
+        row.innerHTML = `
+          <div>
+            <div class="task-name">${escapeHtml(task.name)}</div>
+            <div class="task-meta">Estimated ${formatClock(task.estimatedSeconds)} • Skipped</div>
+          </div>
+          <div class="delta-chip skip">Skipped</div>
+        `;
+        els.summaryList.appendChild(row);
+      });
+    }
+
+    function getCurrentTask() {
+      if (!state.activeList.length) return null;
+      return state.activeList[state.currentIndex] || null;
+    }
+
+    function getActualElapsedSeconds() {
+      if (!state.isRunning || !state.startedAt) return 0;
+      const end = state.isPaused ? state.pausedAt : Date.now();
+      return Math.max(0, Math.round((end - state.startedAt - state.totalPausedMs) / 1000));
+    }
+
+    function getCurrentTaskRemainingSeconds() {
+      const task = getCurrentTask();
+      if (!task || !state.currentTaskStartedAt) return task ? task.seconds : 0;
+      const end = state.isPaused ? state.currentTaskPauseStartedAt : Date.now();
+      const spent = Math.max(0, Math.round((end - state.currentTaskStartedAt - state.currentTaskPausedMs) / 1000));
+      return task.seconds - spent;
+    }
+
+    function getCompletedEstimatedSeconds() {
+      return state.completedTasks.reduce((sum, task) => sum + task.estimatedSeconds, 0);
+    }
+
+    function getCurrentProgressBenchmarkSeconds() {
+      const task = getCurrentTask();
+      if (!task || !state.isRunning) return 0;
+      const spent = Math.min(task.seconds, Math.max(0, task.seconds - getCurrentTaskRemainingSeconds()));
+      return spent;
+    }
+
+    function getPendingAndCurrentEstimatedSeconds() {
+      return state.activeList
+        .filter(task => task.status === 'pending')
+        .reduce((sum, task) => sum + task.seconds, 0);
+    }
+
+    function getRemainingProjectionSeconds() {
+      const currentRemaining = Math.max(0, getCurrentTaskRemainingSeconds());
+      const future = state.activeList
+        .slice(state.currentIndex + 1)
+        .filter(task => task.status === 'pending')
+        .reduce((sum, task) => sum + task.seconds, 0);
+      return getActualElapsedSeconds() + currentRemaining + future;
+    }
+
+    function findNextPendingIndex(start) {
+      for (let i = start; i < state.activeList.length; i += 1) {
+        if (state.activeList[i].status === 'pending') return i;
+      }
+      return -1;
+    }
+
+    function formatClock(totalSeconds) {
+      const safe = Math.max(0, Math.round(totalSeconds));
+      const hours = Math.floor(safe / 3600);
+      const minutes = Math.floor((safe % 3600) / 60);
+      const seconds = safe % 60;
+      return hours > 0
+        ? `${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`
+        : `${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`;
+    }
+
+    function formatClockTime(timestamp) {
+      const date = new Date(timestamp);
+      return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function toCamel(id) {
+      return id.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function startAlarm() {
+      if (state.alarmActive || state.isPaused || !state.isRunning) return;
+      state.alarmActive = true;
+      alarmInterval = setInterval(() => {
+        playAlarmTone();
+      }, 1800);
+      playAlarmTone();
+    }
+
+    function stopAlarm() {
+      state.alarmActive = false;
+      if (alarmInterval) clearInterval(alarmInterval);
+      alarmInterval = null;
+    }
+
+    function playAlarmTone() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        [0, 0.18, 0.36].forEach((offset, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.value = i % 2 === 0 ? 880 : 660;
+          gain.gain.setValueAtTime(0.0001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.09, now + offset + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.16);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.18);
+        });
+        setTimeout(() => ctx.close(), 900);
+      } catch {}
+    }
+  </script>
+</body>
+</html>
